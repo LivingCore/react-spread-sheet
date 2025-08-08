@@ -6,41 +6,47 @@ import { changeData, mergeCells, redo, undo } from "../../reducer";
 let timer: string | number | NodeJS.Timeout | undefined;
 const emptyObject = {};
 const notSelectedIndex = [undefined, undefined];
-const Tools = ({
-  changeStyle,
-  onChange,
-}: {
+
+type ToolsProps = {
+  showFX?: boolean;
   changeStyle: (type: string, val?: string) => void;
   onChange: ((i?: number, j?: number, value?: string) => void) | undefined;
-}) => {
+}
+
+const Tools = ({
+  showFX = false,
+  changeStyle,
+  onChange,
+}: ToolsProps) => {
   const calculationRef = useRef<HTMLInputElement>(null);
   const fontColorRef = useRef<HTMLInputElement>(null);
   const backgroundColorRef = useRef<HTMLInputElement>(null);
   const { dispatch } = store;
-  const [i, j] = useAppSelector(store, (state) => state.selected[0] || notSelectedIndex);
+  const [i, j] = useAppSelector(store, (state) => state.selected?.[0] || notSelectedIndex);
   const selectedStyles = useAppSelector(store, (state) => {
-    const index = state.selected[0];
+    const index = state.selected?.[0];
+    
     if (index) {
-      return state.data[index[0]][index[1]].styles || emptyObject;
+      return (state.data?.[index[0]] || [])[index[1]]?.styles || emptyObject;
     }
     return emptyObject;
   });
   const type = useAppSelector(store, (state) => {
-    const index = state.selected[0];
+    const index = state.selected?.[0];
     if (index) {
-      return state.data[index[0]][index[1]].type || "text";
+      return (state.data[index[0]] || [])[index[1]]?.type || "text";
     }
     return "";
   });
   const selectedItemVal = useAppSelector(
     store,
-    (state) => state.data[state.selected?.[0]?.[0]]?.[state.selected?.[0]?.[1]].value || "",
+    (state) => state.data[state.selected?.[0]?.[0]]?.[state.selected?.[0]?.[1]]?.value || "",
   );
 
   const rowSpan = useAppSelector(
     store,
     (state) =>
-      state.data[state.selected?.[0]?.[0]]?.[state.selected?.[0]?.[1]].rowSpan || undefined,
+      state.data[state.selected?.[0]?.[0]]?.[state.selected?.[0]?.[1]]?.rowSpan || undefined,
   );
 
   const selectedFontSize = selectedStyles?.["fontSize"]
@@ -59,25 +65,28 @@ const Tools = ({
   return (
     <div className="sheet-tools-container">
       <div className="sheet-tools">
-        <div
-          className="sheet-tools-calculation-input-container"
-          data-testid="sheet-tools-calculation-input-container"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            calculationRef.current?.focus();
-          }}
-        >
-          fx
-          <input
-            data-testid="fx-input"
-            ref={calculationRef}
-            value={selectedItemVal}
-            type={type === "number" ? "number" : "text"}
-            readOnly={i === undefined || j === undefined || !["text", "number"].includes(type)}
-            onChange={onValChange}
-          />
-        </div>
+        {showFX && (
+          <div
+            className="sheet-tools-calculation-input-container"
+            data-testid="sheet-tools-calculation-input-container"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              calculationRef.current?.focus();
+            }}
+          >
+            fx
+            <input
+              data-testid="fx-input"
+              ref={calculationRef}
+              value={selectedItemVal}
+              type={type === "number" ? "number" : "text"}
+              readOnly={i === undefined || j === undefined || !["text", "number"].includes(type)}
+              onChange={onValChange}
+            />
+          </div>
+        )}
+        
         <div className="sheet-tools-text-style-container">
           <button
             data-testid="undo-button-tools"
